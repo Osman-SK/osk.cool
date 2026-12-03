@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How I Simplified My Entire NFS Setup - Osman Sarper Kucuk</title>
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .post-content h2,
+    .post-content h3,
+    .post-content h4,
+    .post-content h5,
+    .post-content h6 {
+      margin-top: 2.5rem;
+      margin-bottom: 1rem;
+      font-weight: 600;
+    }
+    .post-content h2 { font-size: 1.5rem; }
+    .post-content h3 { font-size: 1.3rem; }
+    .post-content p { margin-bottom: 1.75rem; }
+    .post-content ul,
+    .post-content ol {
+      padding-left: 1.5rem;
+      margin-bottom: 1.75rem;
+    }
+    .post-content li {
+      margin-bottom: 0.5rem;
+    }
+    .post-content blockquote {
+      border-left: 3px solid #444;
+      padding-left: 1rem;
+      margin-bottom: 1.75rem;
+      color: #aaa;
+    }
+    .post-content pre {
+      background: #1a1a1a;
+      padding: 1rem;
+      border-radius: 4px;
+      overflow-x: auto;
+      margin-bottom: 1.75rem;
+    }
+    .post-content code {
+      background: #1a1a1a;
+      padding: 0.15rem 0.3rem;
+      border-radius: 3px;
+      font-family: monospace;
+    }
+    .post-content pre code {
+      padding: 0;
+      background: none;
+    }
+    .post-content hr {
+      margin: 2.5rem 0;
+      border: 0;
+      height: 1px;
+      background: #333;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1><a href="/">Osman Sarper Kucuk</a></h1>
+    <nav>
+      <a href="/posts">Posts</a> ·
+      <a href="/links">Links</a>
+    </nav>
+  </header>
+
+  <hr />
+
+  <main>
+    <article class="post">
+      <h3>How I Simplified My Entire NFS Setup</h3>
+      <p class="post-meta">
+        <span class="date">December 3, 2026</span>
+      </p>
+      <hr />
+      <div class="post-content">
+        <h3>Intro</h3>
+<p>I love NFS. I use it as the backbone for both my home media center and a personal cloud that all my devices can reach.</p>
+<p>It solves two problems at once:</p>
+<ol>
+<li>Personal cloud  </li>
+<li>Home media server<br>(and soon a third: home gaming / emulation storage)</li>
+</ol>
+<p>I shared the basics earlier (<a href="https://osk.cool/posts/04-network-file-share-setup.html">NFS setup</a> and <a href="https://www.linkedin.com/feed/update/urn:li:activity:7525908237649338368/">NFS personal cloud</a>).  </p>
+<p>As I added more shares and devices, though, <code>/etc/exports</code>, ownership, and permissions grew out of control.</p>
+<p>I eventually realized I was making it harder than it needed to be.</p>
+<h3>The game changer: <code>all_squash</code></h3>
+<p><code>all_squash</code> maps every client access to a single UID/GID on the server.  </p>
+<p>That one change eliminated almost all of my ownership headaches and made permissions predictable again.</p>
+<p>My environment is Ubuntu Server + macOS clients (plus Infuse on Apple TV and some Kubernetes volumes). With a few macOS-specific options, everything became smooth.</p>
+<p>Here’s the philosophy I landed on:</p>
+<h3>1. One UID/GID to rule them all</h3>
+<pre><code class="language-bash">sudo chown -R 1000:1000 /srv/
+</code></pre>
+<p>No more multi-user ownership conflicts.</p>
+<h3>2. Simple permissions</h3>
+<ul>
+<li>Directories: <code>755</code> </li>
+<li>Files: <code>644</code></li>
+</ul>
+<p>Execute (<code>x</code>) is only needed on directories so clients can list and enter them. Regular files don’t need it.</p>
+<pre><code class="language-bash">sudo find /srv/ -type d -exec chmod 755 {} +
+sudo find /srv/ -type f -exec chmod 644 {} +
+</code></pre>
+<p>Exception for Kubernetes:</p>
+<pre><code class="language-bash">sudo chmod -R 777 /srv/K8s/
+</code></pre>
+<p>Any pod UID can write without fighting permissions.</p>
+<h3>3. The options that actually matter</h3>
+<p><strong>On the server (<code>/etc/exports</code>)</strong>  </p>
+<ul>
+<li><code>insecure</code> — macOS (especially Finder) often uses high ports  </li>
+<li><code>all_squash,anonuid=1000,anongid=1000</code> — the ownership fix  </li>
+<li><code>sync</code> — safer for documents and saves  </li>
+<li><code>no_subtree_check</code> — better performance, fewer edge cases</li>
+</ul>
+<p><strong>On the Mac</strong> </p>
+<pre><code class="language-bash">sudo mount -t nfs -o resvport,rw,noowners,locallocks server:/path /Volumes/mountpoint
+</code></pre>
+<ul>
+<li><code>resvport</code> — privileged port  </li>
+<li><code>noowners</code> — files appear owned by your Mac user  </li>
+<li><code>locallocks</code> — stops Finder/Infuse from crawling</li>
+</ul>
+<h3>Example exports</h3>
+<p>/etc/export</p>
+<pre><code class="language-text"># Documents — read/write from specific machines
+/srv/Docs  192.168.XX.XX(rw,sync,no_subtree_check,insecure,all_squash,anonuid=1000,anongid=1000,fsid=3)
+
+# Media — read-only for the whole LAN (Infuse / Apple TV)
+/srv/Media  192.168.1.0/24(ro,sync,no_subtree_check,insecure,all_squash,anonuid=995,anongid=983,fsid=1)
+
+# Kubernetes persistent volume
+/srv/k8s-persistent  192.168.1.0/24(rw,sync,no_subtree_check,insecure,no_root_squash,no_all_squash,fsid=4)
+</code></pre>
+<p>For the read-only media share I created a dedicated system user (<code>readonly</code>) that is <em>not</em> in the main group, then squashed to it. Combined with <code>644</code>/<code>755</code>, clients only get “other” permissions.</p>
+<h3>Apply changes</h3>
+<pre><code class="language-bash">sudo exportfs -ra # apply
+sudo exportfs -v # view
+sudo systemctl restart nfs-kernel-server # apply-2
+</code></pre>
+<h3>Result</h3>
+<ul>
+<li>Ownership problems basically disappeared  </li>
+<li>Permissions are consistent and easy to reason about  </li>
+<li>macOS, Infuse on Apple TV, and Kubernetes all play nicely  </li>
+<li>I can add new shares without the previous complexity</li>
+</ul>
+<p> The simplest model scales the best.</p>
+
+      </div>
+    </article>
+  </main>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
