@@ -1,5 +1,12 @@
 [
   {
+    "slug": "15-rsync",
+    "title": "rsync",
+    "date": "2026-10-27",
+    "author": "Osman Sarper Kucuk",
+    "excerpt": "Intro\n\nFalling in love with 'rsync' binary on Linux lately ...  \n  \nThis binary makes it easy to not only copy, but only copies what has changed. Game..."
+  },
+  {
     "slug": "14-kubernetes-command-cheat-sheet",
     "title": "Kubernetes Command Cheat Sheet",
     "date": "2026-10-13",

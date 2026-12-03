@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>rsync - Osman Sarper Kucuk</title>
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .post-content h2,
+    .post-content h3,
+    .post-content h4,
+    .post-content h5,
+    .post-content h6 {
+      margin-top: 2.5rem;
+      margin-bottom: 1rem;
+      font-weight: 600;
+    }
+    .post-content h2 { font-size: 1.5rem; }
+    .post-content h3 { font-size: 1.3rem; }
+    .post-content p { margin-bottom: 1.75rem; }
+    .post-content ul,
+    .post-content ol {
+      padding-left: 1.5rem;
+      margin-bottom: 1.75rem;
+    }
+    .post-content li {
+      margin-bottom: 0.5rem;
+    }
+    .post-content blockquote {
+      border-left: 3px solid #444;
+      padding-left: 1rem;
+      margin-bottom: 1.75rem;
+      color: #aaa;
+    }
+    .post-content pre {
+      background: #1a1a1a;
+      padding: 1rem;
+      border-radius: 4px;
+      overflow-x: auto;
+      margin-bottom: 1.75rem;
+    }
+    .post-content code {
+      background: #1a1a1a;
+      padding: 0.15rem 0.3rem;
+      border-radius: 3px;
+      font-family: monospace;
+    }
+    .post-content pre code {
+      padding: 0;
+      background: none;
+    }
+    .post-content hr {
+      margin: 2.5rem 0;
+      border: 0;
+      height: 1px;
+      background: #333;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1><a href="/">Osman Sarper Kucuk</a></h1>
+    <nav>
+      <a href="/posts">Posts</a> ·
+      <a href="/links">Links</a>
+    </nav>
+  </header>
+
+  <hr />
+
+  <main>
+    <article class="post">
+      <h3>rsync</h3>
+      <p class="post-meta">
+        <span class="date">October 27, 2026</span>
+      </p>
+      <hr />
+      <div class="post-content">
+        <h3>Intro</h3>
+<p>Falling in love with &#39;rsync&#39; binary on Linux lately ...  </p>
+<p>This binary makes it easy to not only copy, but only copies what has changed. Game changer for large file copies!  </p>
+<p>Makes a great synchronization utility for disks.  </p>
+<p>On a side bonus; it works with remote locations (unlike cp, mv commands; like scp).  </p>
+<p>Have been using happily for a while. The only downside so far is the anxiety of making a flag/option or any other mistake (for large and important files).  </p>
+<p>--dry-run exists and helps a bit.  </p>
+<p>Having taken extensive notes and copy-pastable exact commands also helps reduce error and anxiety ;)  </p>
+<h3>CLI</h3>
+<p>Try:  </p>
+<pre><code class="language-bash">
+rsync -av copyFromDirectory/ copyToDirectory/  
+</code></pre>
+<p>-a = archive (recursive, preserves permissions, ownership, timestamps, etc.)<br>-v = verbose  </p>
+<p>An important got ya:  </p>
+<p>trailing slashes (&#39;/&#39;) after directories are important;  </p>
+<p>This one copies the contents of &#39;copyFromDirectory&#39;:<br>rsync -av copyFromDirectory/ copyToDirectory/  </p>
+<p>This one copies the directory itself:<br>rsync -av copyFromDirectory copyToDirectory/  </p>
+<p>Anyways, as with all commands, Linux does not hold your hand; be careful using them!</p>
+<p>Here is another bonus that is similar to what I use for real backups:</p>
+<pre><code class="language-bash">
+sudo rsync --dry-run -aAXHvPh --delete /to-be-copied/ /to-be-pasted/ 
+# for real sync: exclude --dry-run
+
+# flags explained:
+-a = archive (recursive, preserves permissions, ownership, timestamps, etc.)
+-A = ACLs
+-X = extended attributes
+-H = hard links
+-v = verbose
+-h = human readable data and speed
+-P = --partial and --progress
+--delete = make the destination an exact mirror (removes files on dest that no longer exist on source)
+</code></pre>
+<p>It took some getting used to the workflow, works great now. Might be a good part of a cronjob/script automation.</p>
+
+      </div>
+    </article>
+  </main>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
